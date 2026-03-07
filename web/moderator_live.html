@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Linkd'N MVP - Moderator</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: #07111f;
+      color: #ffffff;
+    }
+
+    header {
+      padding: 20px;
+      background: #0d1d34;
+      border-bottom: 1px solid #21385a;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .panel {
+      background: #0d1728;
+      border: 1px solid #284267;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 20px;
+    }
+
+    .row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    input, button {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #355581;
+      background: #102038;
+      color: #fff;
+      font-size: 14px;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .status {
+      margin-top: 12px;
+      color: #b8ccff;
+      font-size: 14px;
+    }
+
+    .feeds {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+    }
+
+    .feed-card {
+      background: #101827;
+      border: 1px solid #2b4368;
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .feed-card h3 {
+      margin: 0 0 10px 0;
+      font-size: 16px;
+    }
+
+    video {
+      width: 100%;
+      border-radius: 10px;
+      background: #000;
+      display: block;
+    }
+
+    .small {
+      color: #b2bfdc;
+      font-size: 13px;
+    }
+
+    .badge {
+      display: inline-block;
+      background: #3157aa;
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      margin-left: 8px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <h1>Linkd'N Moderator <span class="badge">Monitor View</span></h1>
+      <div class="small">Join a room as moderator and view active venue streams.</div>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="panel">
+      <div class="row">
+        <input id="room" type="text" value="kc-vs-miami" placeholder="Room Name" />
+        <input id="identity" type="text" value="MOD-1" placeholder="Moderator Identity" />
+        <button id="joinBtn">Join as Moderator</button>
+        <button id="leaveBtn" disabled>Leave</button>
+      </div>
+      <div id="status" class="status">Status: Not connected</div>
+    </div>
+
+    <div class="panel">
+      <h2>Live Feeds</h2>
+      <div id="feeds" class="feeds"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { Room } from "https://unpkg.com/livekit-client/dist/livekit-client.esm.mjs";
+
+    const TOKEN_ENDPOINT = "http://localhost:5050/token";
+
+    const roomInput = document.getElementById("room");
+    const identityInput = document.getElementById("identity");
+    const joinBtn = document.getElementById("joinBtn");
+    const leaveBtn = document.getElementById("leaveBtn");
+    const statusEl = document.getElementById("status");
+    const feedsEl = document.getElementById("feeds");
+
+    let room = null;
+
+    function setStatus(message) {
+      statusEl.textContent = `Status: ${message}`;
+    }
+
+    function clearFeeds() {
+      feedsEl.innerHTML = "";
+    }
+
+    async function requestToken(roomName, identity, role = "moderator") {
+      const response = await fetch(TOKEN_ENDPOINT, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          room: roomName,
+          identity,
+          role
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error("Token request failed");
+      }
+
+      return await response.json();
+    }
+
+    function createFeedCard(track, participantIdentity, kind) {
+      const card = document.createElement("div");
+      card.className = "feed-card";
+
+      const title = document.createElement("h3");
+      title.textContent = `${participantIdentity} - ${kind}`;
+
+      const mediaEl = track.attach();
+
+      if (mediaEl instanceof HTMLVideoElement) {
+        mediaEl.autoplay = true;
+        mediaEl.playsInline = true;
+      }
+
+      card.appendChild(title);
+      card.appendChild(mediaEl);
+      feedsEl.appendChild(card);
+    }
+
+    joinBtn.addEventListener("click", async () => {
+      try {
+        const roomName = roomInput.value.trim();
+        const identity = identityInput.value.trim();
+
+        if (!roomName || !identity) {
+          alert("Room name and moderator identity are required.");
+          return;
+        }
+
+        clearFeeds();
+
+        const tokenData = await requestToken(roomName, identity, "moderator");
+
+        room = new Room({
+          adaptiveStream: true,
+          dynacast: true
+        });
+
+        room.on("trackSubscribed", (track, publication, participant) => {
+          createFeedCard(track, participant.identity, track.kind);
+          setStatus(`Viewing ${participant.identity} (${track.kind})`);
+        });
+
+        room.on("trackUnsubscribed", (track) => {
+          track.detach().forEach(el => el.remove());
+        });
+
+        room.on("participantConnected", (participant) => {
+          setStatus(`${participant.identity} joined`);
+        });
+
+        room.on("participantDisconnected", (participant) => {
+          setStatus(`${participant.identity} left`);
+        });
+
+        room.on("disconnected", () => {
+          setStatus("Disconnected");
+        });
+
+        await room.connect(tokenData.url, tokenData.token);
+
+        joinBtn.disabled = true;
+        leaveBtn.disabled = false;
+
+        setStatus(`Connected to room "${roomName}" as moderator`);
+      } catch (error) {
+        console.error(error);
+        setStatus(`Error: ${error.message}`);
+      }
+    });
+
+    leaveBtn.addEventListener("click", async () => {
+      try {
+        if (room) {
+          await room.disconnect();
+          room = null;
+        }
+
+        clearFeeds();
+
+        joinBtn.disabled = false;
+        leaveBtn.disabled = true;
+
+        setStatus("Left moderator room");
+      } catch (error) {
+        console.error(error);
+        setStatus(`Leave error: ${error.message}`);
+      }
+    });
+  </script>
+</body>
+</html>

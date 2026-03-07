@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Linkd'N MVP - Moderator Mock</title>
+  <style>
+    :root {
+      --bg: #07111f;
+      --panel: #0d1728;
+      --border: #284267;
+      --text: #ffffff;
+      --muted: #b8ccff;
+      --accent: #4d7cff;
+      --success: #1fbf75;
+      --warning: #ffb020;
+      --danger: #ff5d5d;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    header {
+      padding: 20px;
+      background: #0d1d34;
+      border-bottom: 1px solid #21385a;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 20px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 20px;
+    }
+
+    .row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    input, button {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #355581;
+      background: #102038;
+      color: #fff;
+      font-size: 14px;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .status {
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .feeds {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+    }
+
+    .feed-card {
+      background: #101827;
+      border: 1px solid #2b4368;
+      border-radius: 12px;
+      padding: 12px;
+      min-height: 220px;
+    }
+
+    .feed-placeholder {
+      height: 170px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #1a2447, #08111f);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: #d8e4ff;
+      padding: 20px;
+      border: 1px solid #34508d;
+    }
+
+    .badge {
+      display: inline-block;
+      background: #3157aa;
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      margin-left: 8px;
+    }
+
+    .button-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .button-primary { background: rgba(77,124,255,0.15); border-color: #4d7cff; }
+    .button-success { background: rgba(31,191,117,0.15); border-color: #1fbf75; }
+    .button-warning { background: rgba(255,176,32,0.15); border-color: #ffb020; }
+    .button-danger { background: rgba(255,93,93,0.15); border-color: #ff5d5d; }
+
+    .schedule-list, .log-list {
+      display: grid;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .schedule-item, .log-item {
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #0b1322;
+    }
+
+    .active-segment {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(77,124,255,0.25) inset;
+      background: #101a39;
+    }
+
+    .section-title {
+      margin: 0 0 8px 0;
+    }
+
+    .small {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .state-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+    }
+
+    .pill-green { background: rgba(31,191,117,0.18); color: #8ff0bf; }
+    .pill-red { background: rgba(255,93,93,0.18); color: #ff9a9a; }
+    .pill-blue { background: rgba(77,124,255,0.18); color: #a8c0ff; }
+    .pill-yellow { background: rgba(255,176,32,0.18); color: #ffd37d; }
+
+    @media (max-width: 980px) {
+      .grid, .button-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <h1>Linkd'N Moderator <span class="badge">Mock Control Room</span></h1>
+      <div class="small">Simulate programming a Linkd'N night before LiveKit is connected.</div>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="panel">
+      <div class="row">
+        <input id="room" type="text" value="kc-vs-miami" />
+        <input id="identity" type="text" value="MOD-1" />
+        <button id="joinBtn">Join as Moderator</button>
+        <button id="leaveBtn" disabled>Leave</button>
+      </div>
+      <div id="status" class="status">Status: Not connected</div>
+      <div class="state-bar" id="stateBar"></div>
+    </div>
+
+    <div class="grid">
+      <div>
+        <div class="panel">
+          <h2 class="section-title">Event Controls</h2>
+          <div class="small">These controls simulate the programmed moments of the night.</div>
+
+          <div class="button-grid">
+            <button id="portalBtn" class="button-success" disabled>Open Portal</button>
+            <button id="closePortalBtn" class="button-danger" disabled>Close Portal</button>
+            <button id="djSwapBtn" class="button-primary" disabled>DJ Swap</button>
+            <button id="battleBtn" class="button-warning" disabled>Battle Mode</button>
+            <button id="crowdMicBtn" class="button-success" disabled>Crowd Mic On</button>
+            <button id="resetBtn" class="button-danger" disabled>Reset Night</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2 class="section-title">Live Feeds</h2>
+          <div class="feeds" id="feeds"></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel">
+          <h2 class="section-title">Schedule Panel</h2>
+          <div id="scheduleList" class="schedule-list"></div>
+        </div>
+
+        <div class="panel">
+          <h2 class="section-title">Moderator Event Log</h2>
+          <div id="logList" class="log-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const roomInput = document.getElementById("room");
+    const identityInput = document.getElementById("identity");
+    const joinBtn = document.getElementById("joinBtn");
+    const leaveBtn = document.getElementById("leaveBtn");
+    const statusEl = document.getElementById("status");
+    const feedsEl = document.getElementById("feeds");
+    const scheduleListEl = document.getElementById("scheduleList");
+    const logListEl = document.getElementById("logList");
+    const stateBarEl = document.getElementById("stateBar");
+
+    const portalBtn = document.getElementById("portalBtn");
+    const closePortalBtn = document.getElementById("closePortalBtn");
+    const djSwapBtn = document.getElementById("djSwapBtn");
+    const battleBtn = document.getElementById("battleBtn");
+    const crowdMicBtn = document.getElementById("crowdMicBtn");
+    const resetBtn = document.getElementById("resetBtn");
+
+    const schedule = [
+      { time: "10:30 PM", title: "Pre-Show", desc: "Local DJs warm up the room." },
+      { time: "11:30 PM", title: "Portal Open", desc: "Cities are connected live." },
+      { time: "11:45 PM", title: "DJ Swap", desc: "Remote DJ gets featured." },
+      { time: "12:10 AM", title: "Battle Mode", desc: "Dance or city battle begins." },
+      { time: "12:30 AM", title: "Crowd Mic", desc: "MC call-and-response segment." },
+      { time: "1:00 AM", title: "Portal Close", desc: "Return full control to local venue." }
+    ];
+
+    let state = {
+      portalOpen: false,
+      djMode: "Local DJ",
+      battleMode: false,
+      micOn: false,
+      currentSegment: "Pre-Show"
+    };
+
+    let connected = false;
+    let logs = [];
+
+    function setStatus(message) {
+      statusEl.textContent = `Status: ${message}`;
+    }
+
+    function pushLog(message) {
+      const now = new Date();
+      const time = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      logs.unshift({ time, message });
+      logs = logs.slice(0, 12);
+      renderLogs();
+    }
+
+    function renderLogs() {
+      logListEl.innerHTML = logs.length
+        ? logs.map(log => `
+            <div class="log-item">
+              <strong>${log.time}</strong><br>
+              <span class="small">${log.message}</span>
+            </div>
+          `).join("")
+        : `<div class="log-item"><span class="small">No events yet.</span></div>`;
+    }
+
+    function renderFeeds() {
+      feedsEl.innerHTML = `
+        <div class="feed-card">
+          <h3>Kansas City Venue</h3>
+          <div class="feed-placeholder">
+            KC-venue feed<br><br>
+            ${state.portalOpen ? "Portal Live" : "Standby"}
+          </div>
+        </div>
+        <div class="feed-card">
+          <h3>Miami Venue</h3>
+          <div class="feed-placeholder">
+            Miami-venue feed<br><br>
+            ${state.portalOpen ? "Portal Live" : "Standby"}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSchedule() {
+      scheduleListEl.innerHTML = schedule.map(item => `
+        <div class="schedule-item ${item.title === state.currentSegment ? "active-segment" : ""}">
+          <strong>${item.time}</strong><br>
+          <div style="margin-top:4px;"><strong>${item.title}</strong></div>
+          <div class="small" style="margin-top:4px;">${item.desc}</div>
+        </div>
+      `).join("");
+    }
+
+    function renderStateBar() {
+      const pills = [];
+      pills.push(state.portalOpen
+        ? `<span class="pill pill-green">Portal Open</span>`
+        : `<span class="pill pill-red">Portal Closed</span>`);
+      pills.push(state.djMode === "Remote DJ"
+        ? `<span class="pill pill-yellow">Remote DJ Live</span>`
+        : `<span class="pill pill-blue">Local DJ Live</span>`);
+      if (state.battleMode) pills.push(`<span class="pill pill-yellow">Battle Mode On</span>`);
+      if (state.micOn) pills.push(`<span class="pill pill-green">Crowd Mic On</span>`);
+      pills.push(`<span class="pill pill-blue">${state.currentSegment}</span>`);
+      stateBarEl.innerHTML = pills.join("");
+    }
+
+    function syncState() {
+      localStorage.setItem("linkdnMockState", JSON.stringify(state));
+      renderStateBar();
+      renderSchedule();
+      renderFeeds();
+    }
+
+    function setButtonsDisabled(disabled) {
+      portalBtn.disabled = disabled;
+      closePortalBtn.disabled = disabled;
+      djSwapBtn.disabled = disabled;
+      battleBtn.disabled = disabled;
+      crowdMicBtn.disabled = disabled;
+      resetBtn.disabled = disabled;
+    }
+
+    function resetNight() {
+      state = {
+        portalOpen: false,
+        djMode: "Local DJ",
+        battleMode: false,
+        micOn: false,
+        currentSegment: "Pre-Show"
+      };
+      pushLog("Night reset to Pre-Show.");
+      syncState();
+    }
+
+    joinBtn.addEventListener("click", () => {
+      const room = roomInput.value.trim();
+      const identity = identityInput.value.trim();
+
+      if (!room || !identity) {
+        alert("Room and identity are required.");
+        return;
+      }
+
+      connected = true;
+      joinBtn.disabled = true;
+      leaveBtn.disabled = false;
+      setButtonsDisabled(false);
+
+      setStatus(`Connected to mock room "${room}" as ${identity}`);
+      pushLog(`Moderator joined room ${room}.`);
+      syncState();
+    });
+
+    leaveBtn.addEventListener("click", () => {
+      connected = false;
+      joinBtn.disabled = false;
+      leaveBtn.disabled = true;
+      setButtonsDisabled(true);
+
+      feedsEl.innerHTML = "";
+      stateBarEl.innerHTML = "";
+      setStatus("Left mock moderator room");
+      pushLog("Moderator left the room.");
+    });
+
+    portalBtn.addEventListener("click", () => {
+      if (!connected) return;
+      state.portalOpen = true;
+      state.currentSegment = "Portal Open";
+      pushLog("Portal opened. Both venues should direct attention to the main screen.");
+      syncState();
+    });
+
+    closePortalBtn.addEventListener("click", () => {
+      if (!connected) return;
+      state.portalOpen = false;
+      state.djMode = "Local DJ";
+      state.battleMode = false;
+      state.micOn = false;
+      state.currentSegment = "Portal Close";
+      pushLog("Portal closed. Return control fully to local venue.");
+      syncState();
+    });
+
+    djSwapBtn.addEventListener("click", () => {
+      if (!connected) return;
+      state.portalOpen = true;
+      state.djMode = state.djMode === "Local DJ" ? "Remote DJ" : "Local DJ";
+      state.currentSegment = "DJ Swap";
+      pushLog(`DJ swap triggered. ${state.djMode} now active.`);
+      syncState();
+    });
+
+    battleBtn.addEventListener("click", () => {
+      if (!connected) return;
+      state.portalOpen = true;
+      state.battleMode = !state.battleMode;
+      state.currentSegment = "Battle Mode";
+      pushLog(`Battle mode ${state.battleMode ? "enabled" : "disabled"}.`);
+      syncState();
+    });
+
+    crowdMicBtn.addEventListener("click", () => {
+      if (!connected) return;
+      state.portalOpen = true;
+      state.micOn = !state.micOn;
+      state.currentSegment = "Crowd Mic";
+      crowdMicBtn.textContent = state.micOn ? "Crowd Mic Off" : "Crowd Mic On";
+      pushLog(`Crowd mic ${state.micOn ? "enabled" : "disabled"}.`);
+      syncState();
+    });
+
+    resetBtn.addEventListener("click", () => {
+      if (!connected) return;
+      crowdMicBtn.textContent = "Crowd Mic On";
+      resetNight();
+    });
+
+    renderSchedule();
+    renderLogs();
+    setButtonsDisabled(true);
+  </script>
+</body>
+</html>
